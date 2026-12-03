@@ -94,10 +94,13 @@ Maat.init = ()=>{
 	Maat.getUsers();
 	Maat.scanApps();
 	Maat.scanScenes();
+/*
 	for (let i in Maat.db.users){
 		let u = Maat.db.users[i].username;
 		Maat.scanCollection(u);
 	}
+*/
+	Maat.scanCollections(0);
 };
 
 Maat.sortScenes = (entryA, entryB)=>{
@@ -279,6 +282,15 @@ Maat.scanCollection = (uid, onComplete)=>{
 		setTimeout(()=>{ Maat.needScan.collections[uid] = true; }, Maat.INTERVAL);
 	};
 
+	Maat.scanModels(uid, ()=>{
+		Maat.scanPanoramas(uid, ()=>{
+			Maat.scanMedia(uid, ()=>{
+				scheduleScan();
+			});
+		});
+	});
+	
+/*
 	let bModels = false;
 	let bPano   = false;
 	let bMedia  = false;
@@ -295,7 +307,7 @@ Maat.scanCollection = (uid, onComplete)=>{
 		bMedia = true;
 		if (bModels && bPano) scheduleScan();
 	});
-
+*/
 	//const t1 = performance.now();
 	//console.log(`${t1 - t0} milliseconds.`);
 /*
@@ -303,6 +315,19 @@ Maat.scanCollection = (uid, onComplete)=>{
 
 	setTimeout(()=>{ Maat.needScan.collections[uid] = true; }, Maat.INTERVAL);
 */
+};
+
+Maat.scanCollections = (i)=>{
+	if (i===undefined) i=0;
+
+	let U = Maat.db.users[i];
+	if (!U) return;	
+
+	let uid = U.username;
+
+	Maat.scanCollection(uid, ()=>{
+		Maat.scanCollections(i+1);
+	});
 };
 
 // Models path-based filtering

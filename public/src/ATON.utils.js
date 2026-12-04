@@ -217,8 +217,10 @@ Utils.is3DGS = ( filepath )=>{
     if (filepath.endsWith(".spz")) return true;
     if (filepath.endsWith(".splat")) return true;
     if (filepath.endsWith(".sog")) return true;
+    if (filepath.endsWith("lod-meta.json")) return true; // SSOG
     //if (filepath.endsWith("meta.json")) return true; // soon deprecated
-    if (filepath.endsWith(".ksplat")) return true;
+    if (filepath.endsWith(".lcc2")) return true; // SSOG
+    //if (filepath.endsWith(".ksplat")) return true;
     if (filepath.endsWith(".rad")) return true;
 
     return false;
@@ -265,6 +267,13 @@ Utils.roundVector3 = (V, dec)=>{
     V.z = Utils.roundFloat(V.z, dec);
 
     return V;
+};
+
+// Normalize radians: wraps an angle into a standard interval [-PI, PI]
+Utils.normalizeRadians = (rot)=>{
+    let PI2 = (2 * Math.PI);
+
+    return ((((rot + Math.PI) % PI2) + PI2) % PI2) - Math.PI;
 };
 
 Utils.resolveCollectionURL = (url)=>{

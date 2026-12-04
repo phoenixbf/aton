@@ -641,6 +641,8 @@ ED.addPOV = (o)=>{
     if (fov) E.viewpoints[povid].fov      = fov;
 
     ATON.SceneHub.patch( E, ATON.SceneHub.MODE_ADD);
+
+    return true;
 };
 
 ED.deletePOV = (o)=>{
@@ -660,6 +662,25 @@ ED.deletePOV = (o)=>{
     E.viewpoints[povid] = {};
 
     ATON.SceneHub.patch( E, ATON.SceneHub.MODE_DEL );
+
+    return true;
+};
+
+ED.setDefaultNavMode = (o)=>{
+    if (!o) return false;
+
+    //====== Collab
+    if (o.remote) return true;
+
+    //====== Persistent
+    if (!ED._bPersistent) return true;
+
+    let E = {};
+    E.navmode = o.navmode;
+
+    ATON.SceneHub.patch( E, ATON.SceneHub.MODE_ADD);
+
+    return true;
 };
 
 // Scene general/info data

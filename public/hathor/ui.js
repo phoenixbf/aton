@@ -2016,24 +2016,87 @@ UI.sideManageLayer = (nid)=>{
                     items:[
                         elTrans,
 
+                        // X
                         UI.createBlockGroup({
                             items:[
                                 ATON.UI.createButton({
-                                    text: "Z &#9656; Y",
+                                    text: "X -90&deg;",
                                     classes: "btn-default",
                                     onpress: ()=>{
-                                        UI._elTR[0].value = -(Math.PI * 0.5);
+                                        let rv = parseFloat(UI._elTR[0].value) - (Math.PI * 0.5);
+                                        rv = ATON.Utils.normalizeRadians(rv);
+                                        
+                                        UI._elTR[0].value = rv;
                                         UI._elTR[0].oninput();
                                     }
                                 }),
                                 ATON.UI.createButton({
-                                    text: "Z &#9656; -Y",
+                                    text: "X +90&deg;",
                                     classes: "btn-default",
                                     onpress: ()=>{
-                                        UI._elTR[0].value = (Math.PI * 0.5);
+                                        let rv = parseFloat(UI._elTR[0].value) + (Math.PI * 0.5);
+                                        rv = ATON.Utils.normalizeRadians(rv);
+                                        
+                                        UI._elTR[0].value = rv;
                                         UI._elTR[0].oninput();
                                     }
-                                })
+                                }),
+                            ]
+                        }),
+
+                        // Y
+                        UI.createBlockGroup({
+                            items:[
+                                ATON.UI.createButton({
+                                    text: "Y -90&deg;",
+                                    classes: "btn-default",
+                                    onpress: ()=>{
+                                        let rv = parseFloat(UI._elTR[1].value) - (Math.PI * 0.5);
+                                        rv = ATON.Utils.normalizeRadians(rv);
+                                        
+                                        UI._elTR[1].value = rv;
+                                        UI._elTR[1].oninput();
+                                    }
+                                }),
+                                ATON.UI.createButton({
+                                    text: "Y +90&deg;",
+                                    classes: "btn-default",
+                                    onpress: ()=>{
+                                        let rv = parseFloat(UI._elTR[1].value) + (Math.PI * 0.5);
+                                        rv = ATON.Utils.normalizeRadians(rv);
+                                        
+                                        UI._elTR[1].value = rv;
+                                        UI._elTR[1].oninput();
+                                    }
+                                }),
+                            ]
+                        }),
+
+                        // Z
+                        UI.createBlockGroup({
+                            items:[
+                                ATON.UI.createButton({
+                                    text: "Z -90&deg;",
+                                    classes: "btn-default",
+                                    onpress: ()=>{
+                                        let rv = parseFloat(UI._elTR[2].value) - (Math.PI * 0.5);
+                                        rv = ATON.Utils.normalizeRadians(rv);
+                                        
+                                        UI._elTR[2].value = rv;
+                                        UI._elTR[2].oninput();
+                                    }
+                                }),
+                                ATON.UI.createButton({
+                                    text: "Z +90&deg;",
+                                    classes: "btn-default",
+                                    onpress: ()=>{
+                                        let rv = parseFloat(UI._elTR[2].value) + (Math.PI * 0.5);
+                                        rv = ATON.Utils.normalizeRadians(rv);
+                                        
+                                        UI._elTR[2].value = rv;
+                                        UI._elTR[2].oninput();
+                                    }
+                                }),
                             ]
                         }),
 
@@ -2324,6 +2387,22 @@ UI.sideNav = ()=>{
         UI.createTextBlock("Select a navigation mode"),
         ATON.UI.createNavSwitcher({})
     );
+
+    if (HATHOR.isEditorMode()){
+        elNavModes.append(
+            UI.createBlockGroup({
+                items:[
+                    ATON.UI.createButton({
+                        text: "Set as default",
+                        classes: "btn-default",
+                        onpress: ()=>{
+                            HATHOR.ED.setDefaultNavMode({ navmode: ATON.Nav._mode });
+                        }
+                    })
+                ]
+            })
+        );
+    }
 
     let elPOVs = ATON.UI.createContainer({});
     let elPOVlist = ATON.UI.createContainer({ classes: "hathor-panel-section" });

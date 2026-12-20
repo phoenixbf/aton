@@ -5,15 +5,14 @@
 // Realize our app
 let APP = ATON.App.realize();
 
-// You can require here flares (plugins) if needed by the app
+// Uncomment here to explicitly require selected flares (plugins) if needed by the app
 //APP.requireFlares(["myFlare","anotherFlare"]);
 
 // APP.setup() is required for web-app initialization
 // You can place here UI setup (HTML), events handling, etc.
 APP.setup = ()=>{
 
-	// Realize base ATON and add base UI events
-    ATON.realize();
+	// Add base UI events
     ATON.UI.addBasicEvents();
 
 	// Load sample 3D model

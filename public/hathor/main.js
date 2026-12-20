@@ -41,7 +41,7 @@ HATHOR.TASK_DIR_LIGHT  = 4;
 HATHOR.SEM_SHAPE_SPHERE = 0;
 HATHOR.SEM_SHAPE_CONVEX = 1;
 
-HATHOR.ID_VALIDATOR = new RegExp("^[a-zA-Z0-9. ]*$");
+HATHOR.ID_VALIDATOR = new RegExp("^[a-zA-Z0-9\-_. ]*$");
 
 HATHOR.POVPATH_ALL = "*";
 
@@ -70,7 +70,7 @@ HATHOR.setup = ()=>{
     HATHOR._povPaths.all = {};
     HATHOR._povPaths.all.list = [];
 
-    ATON.realize();
+    //ATON.realize();
     ATON.UI.addBasicEvents();
 
     HATHOR.UI.setup();

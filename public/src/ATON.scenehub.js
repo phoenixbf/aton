@@ -371,11 +371,10 @@ SceneHub.initBaseParsers = ()=>{
         for (let id in lograph){
             let jLN = lograph[id];
 
-            if (jLN.pos) ATON.Nav.addLocomotionNode( 
+            if (jLN.pos) ATON.Nav.addLocomotionNode(id, 
                 parseFloat(jLN.pos[0]), 
                 parseFloat(jLN.pos[1]), 
-                parseFloat(jLN.pos[2]), 
-                true
+                parseFloat(jLN.pos[2])
             );
         }
 

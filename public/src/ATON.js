@@ -640,6 +640,8 @@ Main ATON initialization, it will take care of all sub-components initialization
 ATON.realize()
 */
 ATON.realize = ( bNoRender )=>{
+    if (ATON._bInitialized) return; // Already realized
+
     console.log("Initialize ATON...");
 
     ATON.Utils.init();
@@ -695,15 +697,22 @@ ATON.realize = ( bNoRender )=>{
     //console.log(ATON._stdpxd);
 
     // Framerate management
-    ATON._fps = 60.0;
-    ATON._dt  = 0.01;
-    ATON._dtAccum = 0.0;
-    ATON._dtCount = 0.0;
-    ATON._avgFPSaccum = 0.0;
-    ATON._avgFPS = 60.0;
+    ATON._tLastFPS = 0.0;
+
+    ATON._fps       = 60;
+    ATON._numFrames = 0;
+    ATON._dt        = 0.01;
+
+    //ATON._dtAccum = 0.0;
+    //ATON._dtCount = 0.0;
+    //ATON._avgFPSaccum = 0.0;
+    //ATON._avgFPS = 60.0;
+
+    //ATON._dFPS = window.setInterval(ATON._monitorFPS, 1000);
 
     ATON._dRenderBudgetMinFPS = 30.0; //20.0;
     ATON._dRenderBudgetMaxFPS = 55.0;
+    ATON._perfRank = 0; // [-100,100]
 
     // Adaptive Density
     ATON._bAdaptiveDensity = true;
@@ -808,6 +817,9 @@ ATON.realize = ( bNoRender )=>{
 
     // Update routines
     ATON._updRoutines = [];
+
+    // Before render routines
+    ATON._beforeRenderRoutines = [];
 
     // Periods (TODO:)
     //ATON.periods = [];
@@ -965,6 +977,8 @@ ATON.setColorSpace = (cs)=>{
 
 // TODO
 ATON.realize2D = ()=>{
+    if (ATON._bInitialized) return; // Already realized
+    
     ATON._b2D = true;
 
     ATON.UI.init();
@@ -1660,6 +1674,12 @@ ATON.initGraphs = ()=>{
     // Global root
     ATON._mainRoot = new THREE.Scene();
     ATON._mainRoot.background = new THREE.Color( 0.7,0.7,0.7 );
+
+    // Before render routines
+    ATON._mainRoot.onBeforeRender = ()=>{
+        const numbrr = ATON._beforeRenderRoutines.length;
+        for (let u=0; u<numbrr; u++) ATON._beforeRenderRoutines[u]();
+    };
 
     // Main scene-graph
     ATON._rootVisibleGlobal = new THREE.Scene(); // new THREE.Group();
@@ -2373,6 +2393,7 @@ ATON.setGlobalAudio = (audioURL, bLoop)=>{
 };
 
 // FPS monitoring
+/*
 ATON._markFPS = ()=>{
     if (ATON._numReqLoad > 0) return;
     if (ATON._dt < 0.0) return;
@@ -2390,6 +2411,46 @@ ATON._markFPS = ()=>{
     // Handle dynamic render profiles
     ATON._handleDynamicRenderProfiles();
 };
+*/
+
+ATON._markFrame = ()=>{
+    let ct = ATON._clock.getElapsed();
+
+    ATON._numFrames++;
+
+    if ((ct - ATON._tLastFPS) >= 1.0){
+        ATON._fps = ATON._numFrames;
+
+        ATON._tLastFPS  = ct;
+        ATON._numFrames = 0;
+
+        if (ATON._fps < 2) return;
+
+        // Handle dynamic render profiles
+        ATON._handleDynamicRenderProfiles();
+    }
+}
+
+/*
+ATON._markFrame = ()=>{
+    if (ATON._dt < 0.0) return;
+
+    ATON._numFrames++;
+};
+
+ATON._monitorFPS = ()=>{
+    if (ATON._bSuspend) return;
+     
+    ATON._fps = ATON._numFrames;
+    //console.log(ATON._fps);
+
+    ATON._handleDynamicRenderProfiles();
+
+    // Reset
+    ATON._numFrames = 0;
+};
+*/
+
 
 /**
 Enable or disable dynamic density for renderer
@@ -2412,7 +2473,7 @@ ATON.setAdaptiveDensityRange = (min, max)=>{
 };
 
 /**
-Set dynamic rendering FPS budgets. Default values are 20 and 55
+Set dynamic rendering FPS budgets. Default values are 30 and 55
 @param {number} minBudget - the lower bound to trigger a lower rendering profile
 @param {number} maxBudget - the upper bound to trigger a higher rendering profile
 */
@@ -2423,14 +2484,21 @@ ATON.setDynamicRenderingFPS = (minBudget, maxBudget)=>{
     if (maxBudget) ATON._dRenderBudgetMaxFPS = maxBudget;
 };
 
+ATON.getPerformanceRank = ()=>{
+    return ATON._perfRank;
+};
+
 // Dynamic Render Profiles
 ATON._handleDynamicRenderProfiles = ()=>{
+    if (ATON._numReqLoad > 0) return;
+    if (ATON._dt < 0.0) return;
+
     let d = ATON._renderer.getPixelRatio();
 
     // We need lower RP
     if (ATON._fps < ATON._dRenderBudgetMinFPS){
 
-        if (ATON._bAdaptiveDensity && !ATON.XR._bPresenting){ // Dynamic density
+        if (ATON._bAdaptiveDensity && !ATON.XR._bPresenting && ATON._perfRank <= -3){ // Dynamic density
             d -= 0.1;
             if (d >= ATON._adMin){
                 ATON._renderer.setPixelRatio( d );
@@ -2451,6 +2519,8 @@ ATON._handleDynamicRenderProfiles = ()=>{
 */
         //ATON.toggleShadows(false);
 
+        if (ATON._perfRank > -100) ATON._perfRank--;
+
         ATON.fire("RequestLowerRender");
         //console.log("Need lower render profile");
     }
@@ -2458,7 +2528,7 @@ ATON._handleDynamicRenderProfiles = ()=>{
     // Can go higher RP
     if (ATON._fps > ATON._dRenderBudgetMaxFPS){
 
-        if (ATON._bAdaptiveDensity && !ATON.XR._bPresenting){ // Dynamic density
+        if (ATON._bAdaptiveDensity && !ATON.XR._bPresenting && ATON._perfRank >= 3){ // Dynamic density
             d += 0.1;
             if (d <= ATON._adMax){
                 ATON._renderer.setPixelRatio( d );
@@ -2477,6 +2547,8 @@ ATON._handleDynamicRenderProfiles = ()=>{
             if (et > 1.0) ATON.MRes.setTSetsErrorTarget(et);
         }
 */
+        if (ATON._perfRank < 100) ATON._perfRank++;
+        
         ATON.fire("RequestHigherRender");
         //console.log("Can request higher render profile");
     }
@@ -2499,7 +2571,7 @@ ATON._onFrame = ()=>{
     //ATON._dt = ATON._clock.getDelta();
     ///ATON._fps = (1.0 / ATON._dt);
     
-    ATON._markFPS();
+    //ATON._markFPS();
 
     //ATON.fire("preframe");
 
@@ -2535,15 +2607,10 @@ ATON._onFrame = ()=>{
     // XPF
     ATON.XPFNetwork.update();
 
+    ATON._markFrame();
+
     // Render frame
     ATON._render();
-
-/*
-    if (ATON._lpbCount > 0){
-        ATON.updateLightProbes();
-        ATON._lpbCount--;
-    }
-*/
     //ATON.fire("frame");
 };
 
@@ -2581,6 +2648,23 @@ ATON._updateRoutines = ()=>{
     if (n <= 0) return;
 
     for (let u=0; u<n; u++) ATON._updRoutines[u]();
+};
+
+/**
+Add a routine executed before any render
+@param {function} U - function
+*/
+ATON.addBeforeRenderRoutine = (U)=>{
+    if (U === undefined) return;
+
+    ATON._beforeRenderRoutines.push(U);
+};
+
+/**
+Removes all before render routines
+*/
+ATON.deleteAllUpdateRoutines = ()=>{
+    ATON._beforeRenderRoutines = [];
 };
 
 

@@ -511,10 +511,13 @@ removeChild(c){
 }
 /**
 Delete all children of this node
+@param {boolean} bClearList - Clear also urls list
 */
-removeChildren(){
+removeChildren(bClearList){
     let num = this.children.length;
     for (let i=(num-1); i>=0; i--) this.removeChild(this.children[i]);
+
+    if (bClearList) this._reqURLs = {};
 
     return this;
 }

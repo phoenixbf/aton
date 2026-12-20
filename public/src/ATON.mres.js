@@ -68,8 +68,16 @@ MRes.init = ()=>{
 
     // Events
     ATON.on("XRmode", (b)=>{
-        if (b) TILES.Scheduler.setXRSession( ATON.XR.currSession );
-        else TILES.Scheduler.setXRSession( null );
+        if (b){
+            TILES.Scheduler.setXRSession( ATON.XR.currSession );
+            //MRes.autoUpdateTSets(false);
+        }
+        else {
+            TILES.Scheduler.setXRSession( null );
+            //MRes.autoUpdateTSets(true);
+        }
+
+        return;
 
         for (let ts=0; ts < MRes._tsets.length; ts++){
             const TS = MRes._tsets[ts];
@@ -92,40 +100,44 @@ MRes.init = ()=>{
             MRes._GSR.clipXY    = ATON.GS.CLIP_XR;
 
             //MRes._GSR.lodSplatCount = GS.LOD_MAX_COUNT_XR;
+            
+            MRes.autoUpdateTSets(false);
         }
         else {
             MRes._GSR.minAlpha  = ATON.GS.MIN_ALPHA;
             MRes._GSR.maxStdDev = ATON.GS.MAX_STDDEV;
             MRes._GSR.clipXY    = ATON.GS.CLIP;
+
+            MRes.autoUpdateTSets(true);
         }
     });
 
     ATON.on("RequestLowerRender", ()=>{
-        //if (ATON.XR._bPresenting){
-            for (let ts=0; ts < MRes._tsets.length; ts++){
-                const TS = MRes._tsets[ts];
+        //return;
 
-                if (TS._isGS) TS.errorTarget *= 2.0;
-                //console.log(TS.errorTarget);
-            }
-        //}
+        for (let ts=0; ts < MRes._tsets.length; ts++){
+            const TS = MRes._tsets[ts];
+
+            if (TS._isGS) TS.errorTarget *= ATON.GS.TSET_AD_LOW;
+            //console.log(TS.errorTarget);
+        }
     });
     ATON.on("RequestHigherRender", ()=>{
-        //if (ATON.XR._bPresenting){
-            for (let ts=0; ts < MRes._tsets.length; ts++){
-                const TS = MRes._tsets[ts];
+        //return;
 
-                if (TS._isGS){
-                    TS.errorTarget *= 0.8;
+        for (let ts=0; ts < MRes._tsets.length; ts++){
+            const TS = MRes._tsets[ts];
 
-                    let minET = 2.0;
-                    if (ATON.device.lowGPU || ATON.device.isMobile || ATON.XR._bPresenting) minET = 4.0; // 8
+            if (TS._isGS && (TS.loadProgress > 0.95) && (ATON.GS.getNumActiveSplats() < ATON.GS.SS_MAX_SPLATS)){
+                TS.errorTarget *= ATON.GS.TSET_AD_HIGH;
 
-                    if (TS.errorTarget < minET) TS.errorTarget = minET;
-                }
+                let minET = 4.0;
+                //if (ATON.device.lowGPU || ATON.device.isMobile || ATON.XR._bPresenting) minET = 4.0; // 8
+
+                if (TS.errorTarget < minET) TS.errorTarget = minET;
                 //console.log(TS.errorTarget);
             }
-        //}
+        }
     });
 
 };
@@ -188,9 +200,12 @@ MRes.updateTSetsCamera = (cam)=>{
 /*
             let xrCam = renderer.xr.getCamera();
             const leftCam = xrCam.cameras[ 0 ];
-            if ( leftCam ) TS.setResolution( xrCam, leftCam.viewport.z, leftCam.viewport.w );
+            if ( leftCam ) TS.setResolution( cam, leftCam.viewport.z, leftCam.viewport.w );
 */
-            TS.setResolution( cam, 600,600 ); // 300
+
+            const res = 600; // 1024
+            TS.setResolution( cam, res,res );
+
             //TS.setResolutionFromRenderer( cam, ATON._renderer );            
         }
         else {
@@ -357,71 +372,15 @@ MRes.loadTileSetFromURL = (tsurl, N, cesiumReq )=>{
     // Extract from JSON
     if (!bDZI) ATON.REQ.get( tsurl, ( data )=>{
         if (MRes._bGS && ATON.GS.detectTilesetExtension(data)){
-            ATON.GS.configure();
+            ATON.GS.realize();
 
-            if (!MRes._GSR){
-                MRes._GSR = new TILES.GaussianSplatRenderer({
-                    renderer: ATON._renderer,
-
-                    focalAdjustment: 2,
-                    //blurAmount: 0.15,
-
-                    clipXY: ATON.GS.CLIP,
-                    //accumExtSplats: true,
-
-                    minPixelRadius: ATON.GS.MIN_PXRAD,
-                    maxPixelRadius: ATON.GS.MAX_PXRAD,
-                    
-                    maxStdDev: ATON.GS.MAX_STDDEV,
-                    minAlpha: ATON.GS.MIN_ALPHA,
-
-                    maxSh: ATON.GS.MAX_SH,
-
-                    //autoStochastic: true
-                });
-
-                ATON._rootVisible.add( MRes._GSR );
-            }
-
-            let plugGS = new TILES.GaussianSplatPlugin({
-/*
-                renderer: ATON._renderer,
-                scene: ATON._rootVisible,
-
-                sparkRendererOptions: {
-                    focalAdjustment: 2,
-                    //blurAmount: 0.15,
-                    clipXY: ATON.GS.CLIP,
-                    //accumExtSplats: true,
-
-                    minPixelRadius: ATON.GS.MIN_PXRAD,
-                    maxPixelRadius: ATON.GS.MAX_PXRAD,
-                    
-                    maxStdDev: ATON.GS.MAX_STDDEV,
-                    minAlpha: ATON.GS.MIN_ALPHA,
-
-                    maxSh: ATON.GS.MAX_SH
-                },
-*/
-            });
-
-            //MRes._gsTsets.push( plugGS );
+            let plugGS = new TILES.GaussianSplatPlugin();
             ts.registerPlugin( plugGS );
             if (plugFade) ts.unregisterPlugin( plugFade );
 
-            ATON.setAdaptiveDensityRange( 0.5, ATON.GS.MAX_PD );
-            ATON.setDefaultPixelDensity( ATON.GS.MAX_PD );
-            ATON.XR.setDensity(ATON.GS.MAX_PD_XR);
-/*
-            MRes._GSR = TILES.getSparkRendererForScene( ATON._rootVisible );
-            MRes._GSRupdint = MRes._GSR.updateInternal; //.bind({});
-*/
             ts._isGS = true;
 
-            //ts._etM = 20.0;
-            //ts.errorTarget *= ts._etM; 
-
-            //TILES.updateSharedSparkRendererOptions( ATON._rootVisible, { lodSplatCount: ATON.GS.LOD_MAX_COUNT_XR });
+            ATON.GS._bData = true;
         }
 
         ATON.CC.extract(data);
@@ -592,7 +551,7 @@ MRes.loadTileSetFromURL = (tsurl, N, cesiumReq )=>{
                     if (ATON.Utils._bvhBounds>0) ATON.Utils._addBVHbounds(c, ATON.Utils._bvhBounds);
                 }
 
-                ATON._bqScene = true;
+                if (!ts._isGS) ATON._bqScene = true;
             }
             // Point clouds
             else {
@@ -818,25 +777,32 @@ MRes.update = ()=>{
     //MRes._tsTasksFF = 0;
 
     // When not using _tsTasks
-
     if ( !MRes._bCustomSchedCB){
         //if (ATON.device.lowGPU || ATON.device.isMobile || ATON.XR._bPresenting) return;
         //if (MRes._tsuSync>0) return;
 
-        if (bMotion){
-            MRes.autoUpdateTSets(false);
-            //if (MRes._GSR) MRes._GSR.stochastic = true;
-        }
-        else {
-            MRes.autoUpdateTSets(true);
-            //if (MRes._GSR) MRes._GSR.stochastic = false;
-        }
+        //if (ATON.XR._bPresenting || ATON.device.lowGPU || ATON.device.isMobile ){
+            if (bMotion){
+                MRes.autoUpdateTSets(false);
+                //if (MRes._GSR) MRes._GSR.stochastic = true;
+            }
+            else {
+                MRes.autoUpdateTSets(true);
+                //if (MRes._GSR) MRes._GSR.stochastic = false;
+            }
+        //}
 
         //return;
     }
 
     let TS = MRes._tsets[MRes._tsProcInd];
     if (TS) TS.update();
+
+
+    if (TS._isGS){
+        let numActiveSplats = ATON.GS.getNumActiveSplats();
+        if (numActiveSplats >= ATON.GS.SS_MAX_SPLATS ) TS.errorTarget *= 1.01;
+    }
 
 /*
     for (let ts in MRes._tsets){
@@ -888,6 +854,7 @@ MRes.update = ()=>{
 */
 };
 
+// Not used
 MRes.detectMotion = ()=>{
     //if (ATON.Nav.isTransitioning()) return true;
     if (!ATON.Nav._bControl) return false;

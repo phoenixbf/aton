@@ -644,6 +644,8 @@ SUI.addMeasurementPoint = (P)=>{
 
     SUI._prevMPoint = undefined;
 
+    SUI.visitor(SUI.gMeasures, true);
+
     return R;   
 };
 

@@ -28,7 +28,7 @@ constructor(id){
     this._location = new THREE.Vector3(0,0,0);
     this._rotation = new THREE.Vector3(0,0,0);
 
-    this._lnode = ATON.Nav.addLocomotionNode(this._location);
+    this._lnode = ATON.Nav.addLocomotionNode(id, this._location);
 
     this._pathMod = undefined;
 

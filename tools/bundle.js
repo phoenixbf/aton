@@ -8,7 +8,6 @@
     - 3D Tiles Renderer (https://github.com/NASA-AMMOS/3DTilesRendererJS)
     - THREE custom shader material (https://www.npmjs.com/package/three-custom-shader-material)
     - Gaussian Splat Lite for THREE.js (https://github.com/WilliamLiu-1997/Gaussian-Splat-Lite)
-    - SPARK 3D Gaussian Splatting renderer for THREE.js (https://sparkjs.dev/)
     
 =================================================================================================*/
 
@@ -157,17 +156,27 @@ import { TilesFadePlugin, DeepZoomOverlay, GeneratedSurfacePlugin, ImplicitTilin
 
 /*
     Spark
-*/
+
 import * as SPARK from "@sparkjsdev/spark";
 //var SPARK = require("@sparkjsdev/spark");
 window.SPARK = SPARK;
+*/
+
+/*
+    GS Lite
+*/
+import { GaussianSplatRenderer, SplatMesh, RadStreamScheduler, SogStreamScheduler, Lcc2StreamScheduler } from 'gaussian-splat-lite';
+
+window.GaussianSplatRenderer = GaussianSplatRenderer;
+window.SplatMesh             = SplatMesh;
+window.RadStreamScheduler    = RadStreamScheduler;
+window.SogStreamScheduler    = SogStreamScheduler;
+window.Lcc2StreamScheduler   = Lcc2StreamScheduler;
 
 /*
     3DTR 3DGS Plugin
 */
-//import { GaussianSplatPlugin, getSparkRendererForScene } from '3d-tiles-rendererjs-3dgs-plugin';
-
-import { GaussianSplatRenderer } from 'gaussian-splat-lite';
+//import { GaussianSplatRenderer } from 'gaussian-splat-lite';
 import { GaussianSplatPlugin } from '3d-tiles-rendererjs-3dgs-plugin';
 
 const TILES = {
@@ -184,98 +193,10 @@ const TILES = {
     getSparkRendererForScene
 */
     GaussianSplatPlugin,
-    GaussianSplatRenderer
+    //GaussianSplatRenderer
 };
 
 window.TILES = TILES;
-
-/*
-// THREE components
-THREE.OrbitControls             = OrbitControls;
-//THREE.DeviceOrientationControls = DeviceOrientationControls;
-
-THREE.EffectComposer      = EffectComposer;
-THREE.RenderPass          = RenderPass;
-THREE.ShaderPass          = ShaderPass;
-//THREE.FXAAShader          = FXAAShader;
-//THREE.SMAAPass            = SMAAPass;
-//THREE.SSAARenderPass      = SSAARenderPass;
-//THREE.TAARenderPass       = TAARenderPass;
-//THREE.GammaCorrectionShader = GammaCorrectionShader;
-//THREE.SSAOPass            = SSAOPass;
-THREE.SAOPass             = SAOPass;
-THREE.GTAOPass            = GTAOPass;
-//THREE.SobelOperatorShader = SobelOperatorShader;
-THREE.SSRPass             = SSRPass;
-THREE.BokehPass           = BokehPass;
-THREE.AnaglyphEffect      = AnaglyphEffect;
-THREE.CSM                 = CSM;
-
-THREE.GLTFLoader         = GLTFLoader;
-THREE.GLTFExporter       = GLTFExporter;
-THREE.OBJExporter        = OBJExporter;
-THREE.DRACOLoader        = DRACOLoader;
-//THREE.BasisTextureLoader = BasisTextureLoader;
-THREE.KTX2Loader         = KTX2Loader;
-THREE.USDZExporter       = USDZExporter;
-//THREE.IFCLoader          = IFCLoader;
-
-///THREE.FirstPersonControls = FirstPersonControls;
-
-//THREE.ConvexBufferGeometry = ConvexBufferGeometry;
-THREE.Line2               = Line2;
-THREE.LineMaterial        = LineMaterial;
-THREE.LineGeometry        = LineGeometry;
-THREE.ConvexGeometry      = ConvexGeometry;
-//THREE.BufferGeometryUtils = BufferGeometryUtils;
-//THREE.GeometryUtils       = GeometryUtils;
-THREE.UnrealBloomPass     = UnrealBloomPass;
-THREE.Reflector           = Reflector;
-
-THREE.HDRLoader = HDRLoader;
-THREE.EXRLoader = EXRLoader;
-//THREE.RoughnessMipmapper  = RoughnessMipmapper;
-THREE.LightProbeHelper    = LightProbeHelper;
-THREE.LightProbeGenerator = LightProbeGenerator;
-
-///THREE.XREstimatedLight         = XREstimatedLight;
-THREE.XRControllerModelFactory = XRControllerModelFactory;
-THREE.XRHandModelFactory       = XRHandModelFactory;
-
-THREE.TransformControls = TransformControls;
-
-THREE.HTMLMesh = HTMLMesh;
-THREE.InteractiveGroup = InteractiveGroup;
-
-//THREE.CSS3DRenderer = CSS3DRenderer;
-//THREE.CSS3DObject   = CSS3DObject;
-
-
-TILES.TilesFadePlugin      = TilesFadePlugin;
-//TILES.ImplicitTilingPlugin = ImplicitTilingPlugin;
-TILES.DeepZoomOverlay      = DeepZoomOverlay;
-TILES.UpdateOnChangePlugin = UpdateOnChangePlugin;
-TILES.DebugTilesPlugin     = DebugTilesPlugin;
-
-TILES.GaussianSplatPlugin  = GaussianSplatPlugin;
-TILES.getSparkRendererForScene = getSparkRendererForScene;
-
-//TILES.TileCompressionPlugin = TileCompressionPlugin;
-
-//window.GenerateMeshBVHWorker = GenerateMeshBVHWorker;
-*/
-
-
-
-/*
-window.THREE        = THREE;
-window.ThreeMeshUI  = ThreeMeshUI;
-window.ThreeMeshBVH = ThreeMeshBVH;
-window.TILES        = TILES;
-window.SPARK        = SPARK;
-
-window.CustomShaderMaterial = CustomShaderMaterial;
-*/
 
 /*
 export {

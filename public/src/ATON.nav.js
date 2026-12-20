@@ -33,8 +33,12 @@ Nav.MODE_ORBIT  = 0;
 Nav.MODE_FP     = 1;
 Nav.MODE_DEVORI = 2;
 
-Nav.MOTION_THRES_ORI = 0.005; //0.05;
-Nav.MOTION_THRES_POS = 0.0001;// 0.000001;
+//Nav.MOTION_THRES_ORI = 0.005; //0.05;
+//Nav.MOTION_THRES_POS = 0.0001;// 0.000001;
+
+Nav.MOTION_INT       = 300;
+Nav.MOTION_THRES_ORI = 0.1;
+Nav.MOTION_THRES_POS = 0.05;
 
 Nav.LocomotionNode = LocomotionNode;
 
@@ -110,9 +114,11 @@ Nav.init = ()=>{
     Nav._vDir = new THREE.Vector3(1,0,0);
     Nav._qOri = new THREE.Quaternion();
 
-    // TODO: delta motions
+    // Delta motions
     Nav._lastPos = new THREE.Vector3(0,0,0);
     Nav._lastOri = new THREE.Quaternion();
+
+    Nav._dMotionH = window.setInterval( Nav._deltaMotions, Nav.MOTION_INT);
 
     Nav._dOri = 0.0;
     Nav._dPos = 0.0;
@@ -245,13 +251,34 @@ Nav.toggleLocomotionValidator = (b)=>{
 
 /**
 Add a locomotion node
-They are useful to restrict or constrain navigation into specific 3D locations
+They are useful to restrict or constrain navigation into specific 3D locations. 
+If no position (x,y,z) is provided, current camera location is used to place the locomotion node.
+@param {string} lnid - The unique locomotion node ID. If not provided, a random one is generated
 @param {number} x
 @param {number} y
 @param {number} z
-@param {boolean} bSUI - (optional) realize Spatial UI for this locomotion node
 */
-Nav.addLocomotionNode = (x,y,z, bSUI)=>{
+Nav.addLocomotionNode = (lnid, x,y,z)=>{
+    let LN = new Nav.LocomotionNode();
+    if (!lnid){
+        lnid = ATON.Utils.generateID("LN");
+    }
+
+    if (Nav._locNodes[lnid]) return undefined;
+
+    if (x===undefined){
+        LN.setLocation(ATON.Nav.getCurrentEyeLocation());
+    }
+    else LN.setLocation(x,y,z);
+    
+    LN.realizeSUI();
+
+    Nav._locNodes[lnid] = LN;
+
+    ATON.fire("LocomotionNodeAdded", lnid);
+    return LN;
+
+/*
     let LN = new Nav.LocomotionNode().setLocation(x,y,z);
     if (bSUI) LN.realizeSUI();
 
@@ -259,44 +286,57 @@ Nav.addLocomotionNode = (x,y,z, bSUI)=>{
 
     ATON.fire("LocomotionNodeAdded", LN);
     return LN;
+*/
 };
 
 /**
-Get locomotion node by index
-@param {number} i - Locomotion Node index
+Remove a locomotion node by id
+@param {number} id - Locomotion Node id to remove
+*/
+Nav.removeLocomotionNode = (id)=>{
+    if (!Nav._locNodes[id]) return;
+
+    if (Nav._locNodes[id]._sui) Nav._locNodes[id]._sui.removeFromParent();
+ 
+    delete Nav._locNodes[id];
+};
+
+/**
+Get locomotion node by id
+@param {number} id - Locomotion Node id
 @returns {LocomotionNode}
 */
-Nav.getLocomotionNodeByIndex = (i)=>{
-    return Nav._locNodes[i];
+Nav.getLocomotionNode = (id)=>{
+    return Nav._locNodes[id];
 };
 
 /**
 Remove all locomotion nodes
 */
 Nav.clearLocomotionNodes = ()=>{
-    Nav._locNodes = [];
+    Nav._locNodes = {}; //[];
     Nav._prevLN = undefined;
     
     if (ATON.SUI.gLocNodes) ATON.SUI.gLocNodes.removeChildren();
 };
 
-// index
+// id
 Nav.getLocomotionNodeInSight = ()=>{
-    let numLN = Nav._locNodes.length;
-    if (numLN <= 0) return undefined;
+    //let numLN = Nav._locNodes.length;
+    //if (numLN <= 0) return undefined;
 
     if (Nav.isTransitioning()) return undefined;
 
     let E = Nav._currPOV.pos;
     let V = Nav._vDir;
 
-    let LN = undefined;
+    let lnid    = undefined;
     let mindist = undefined;
 
     if (Nav._dirLNode === undefined) Nav._dirLNode = new THREE.Vector3();
 
-    for (let i=0; i<numLN; i++){
-        Nav._posLNode = Nav._locNodes[i].pos;
+    for (let id in Nav._locNodes){
+        Nav._posLNode = Nav._locNodes[id].pos;
 
         Nav._dirLNode.x = Nav._posLNode.x - E.x;
         Nav._dirLNode.y = Nav._posLNode.y - E.y;
@@ -309,13 +349,14 @@ Nav.getLocomotionNodeInSight = ()=>{
 
             if (d > 0.3 && (mindist === undefined || d < mindist)){
                 mindist = d;
-                LN      = i;
-                //console.log(LN);
+                lnid    = id;
+                
+                console.log(lnid);
             }
         }
     }
 
-    return LN;
+    return lnid;
 };
 
 /**
@@ -338,8 +379,8 @@ Nav.requestTransitionToLocomotionNode = (lnode, duration)=>{
         )
         .setFOV(Nav._currPOV.fov);
 
-    lnode.toggleSUI(false);
-    if (Nav._prevLN !== undefined) Nav._prevLN.toggleSUI(true);
+    //lnode.toggleSUI(false);
+    //if (Nav._prevLN !== undefined) Nav._prevLN.toggleSUI(true);
 
     Nav.requestPOV(POV, duration);
 
@@ -362,10 +403,10 @@ Nav.requestTransitionToLocomotionNodeInSightIfAny = (duration)=>{
     }
 
     // No XPF network
-    let i = ATON.Nav.getLocomotionNodeInSight();
-    if (i === undefined) return false;
+    let id = ATON.Nav.getLocomotionNodeInSight();
+    if (id === undefined) return false;
 
-    let lnode = Nav._locNodes[i];
+    let lnode = Nav._locNodes[id];
     Nav.requestTransitionToLocomotionNode(lnode, duration);
 
     return true;
@@ -491,6 +532,11 @@ Nav._updCamera = (c)=>{
 
     //c.updateMatrixWorld();
 
+    if (Nav._currPOV){
+        c.fov = Nav._currPOV.fov;
+        c.updateProjectionMatrix();
+    }
+
     if (ATON.FX.composer){
         let PP = ATON.FX.composer.passes;
         if (PP){
@@ -500,15 +546,8 @@ Nav._updCamera = (c)=>{
         }
     }
 
-    if (Nav._currPOV){
-        c.fov = Nav._currPOV.fov;
-        c.updateProjectionMatrix();
-    }
-/*
-    if (ATON.GS._3DGS){
-        c.add( GS._3DGSR );
-    }
-*/
+    ATON.GS.updateCamera(c);
+
     ATON.MRes.updateTSetsCamera(c);
 };
 
@@ -766,19 +805,33 @@ Nav._deltaMotions = ()=>{
     Nav._dOri = Nav._lastOri.angleTo( ATON.Nav._qOri );
     Nav._dPos = Nav._lastPos.distanceToSquared( Nav._currPOV.pos );
 
+    // Orientation
     if (Nav._dOri > Nav.MOTION_THRES_ORI){
+        if (!Nav._bMotionOri) ATON.fire("MotionOriStart");
+
         Nav._bMotionOri = true;
         Nav._lastOri.copy( ATON.Nav._qOri );
         //console.log("O")
     }
-    else Nav._bMotionOri = false;
+    else {
+        if (Nav._bMotionOri) ATON.fire("MotionOriEnd");
+        
+        Nav._bMotionOri = false;
+    }
 
+    // Position
     if (Nav._dPos > Nav.MOTION_THRES_POS){
+        if (!Nav._bMotionPos) ATON.fire("MotionPosStart");
+
         Nav._bMotionPos = true;
         Nav._lastPos.copy( Nav._currPOV.pos );
         //console.log("M")
     }
-    else Nav._bMotionPos = false;
+    else {
+        if (Nav._bMotionPos) ATON.fire("MotionPosEnd");
+
+        Nav._bMotionPos = false;
+    }
 };
 
 Nav.motionDetected = ()=>{
@@ -796,15 +849,17 @@ Nav.syncCurrPOV = ()=>{
         //console.log(ATON._renderer.xr.getCamera().position)
         //console.log(ATON._renderer.xr.getCamera().quaternion)
 
-        const xrcam = ATON._renderer.xr.getCamera().cameras[0];
-        if (xrcam){
-            Nav._currPOV.pos.copy(xrcam.position);
-            Nav._qOri.copy(xrcam.quaternion);
+        //const xrcam = ATON._renderer.xr.getCamera(); //.cameras[0];
+        if (ATON.XR._cam){
+            Nav._currPOV.pos.copy(ATON.XR._cam.position);
+            Nav._qOri.copy(ATON.XR._cam.quaternion);
             //ATON.XR._cam.getWorldDirection( Nav._vDir );
 
             //xrcam.getWorldPosition( Nav._currPOV.pos );
             //xrcam.getWorldQuaternion( Nav._qOri );
-            xrcam.getWorldDirection( Nav._vDir );
+            
+            //ATON.XR._cam.getWorldDirection( Nav._vDir );
+            Nav._vDir.set(0, 0, -1).transformDirection( ATON.XR._cam.matrixWorld );
         }
 
         Nav._currPOV.pos.x += ATON.XR.rig.position.x;
@@ -1032,7 +1087,7 @@ Nav.update = ()=>{
     Nav.syncCurrPOV();
     Nav.handlePOV();
 
-    Nav._deltaMotions();
+    //Nav._deltaMotions();
 
     Nav.syncCurrCamera();
 };

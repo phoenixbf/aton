@@ -1841,7 +1841,7 @@ UI.createLayerModels = (N)=>{
         elList.append( elItem );
     }
 
-    el.append(
+    el.append(        
         ATON.UI.createInput3DModel({
             actionicon: "add",
             onaction: (url)=>{
@@ -1856,6 +1856,23 @@ UI.createLayerModels = (N)=>{
                 
                 elList.append( createItem(url) );
             }
+        })
+    );
+
+    el.append(
+        UI.createBlockGroup({
+            items:[
+                ATON.UI.createButton({
+                    icon: "delete",
+                    text: "Clear items list",
+                    //size: "small",
+                    classes: "btn-default",
+                    onpress: ()=>{
+                        HATHOR.ED.removeModels({ nid: N.nid });
+                        elList.innerHTML = "";
+                    }
+                })
+            ]
         })
     );
 
@@ -2020,7 +2037,7 @@ UI.sideManageLayer = (nid)=>{
                         UI.createBlockGroup({
                             items:[
                                 ATON.UI.createButton({
-                                    text: "X -90&deg;",
+                                    text: "X -90&deg;", // &#x21b6; &#x21b7;
                                     classes: "btn-default",
                                     onpress: ()=>{
                                         let rv = parseFloat(UI._elTR[0].value) - (Math.PI * 0.5);
@@ -2523,6 +2540,7 @@ UI.sideNav = ()=>{
         ATON.UI.createInputText({
             placeholder: "Save this view as...",
             icon: "add",
+            value: ATON.Utils.generateID("POV"),
             classes: "w-100",
             validator: (povid)=>{
                 if (povid.length < 1) return false;
@@ -2547,10 +2565,110 @@ UI.sideNav = ()=>{
         })
     );
 
-    if (HATHOR.isEditorMode()) elPOVs.append(elCurrPOV, elPOVlist);
-    else elPOVs.append(elPOVlist);
+    // Locomotion Nodes
+    let elLNs = ATON.UI.createContainer({});
+    let elLNlist = ATON.UI.createContainer({ classes: "hathor-panel-section" });
 
+    let appendLNitem = (lnid)=>{
+        let actions = [];
+
+        if (HATHOR.isEditorMode()){
+            actions.push(
+                ATON.UI.createButton({
+                    icon: "delete",
+                    classes: "btn-default",
+                    onpress: ()=>{
+                        UI.modalDeleteLN(lnid);
+                        UI.closeToolPanel();
+                    }
+                })
+            );
+        }
+
+        elLNlist.append(
+            ATON.UI.createBlockItem({
+                text: lnid,
+                //icon: (povid==="home")? "home" : "pov",
+                mainaction: ()=>{
+                    let LN = ATON.Nav.getLocomotionNode(lnid);
+                    if (LN) ATON.Nav.requestTransitionToLocomotionNode( LN, 0.5 );
+                },
+                actions: actions
+            })
+        );
+    }
+
+    let refreshLNlist = ()=>{
+        elLNlist.innerHTML = "";
+        let numLNs = 0;
+
+/*
+        const SD = ATON.SceneHub.currData;
+        if (SD && SD.viewpoints){
+            if (SD.viewpoints["home"]){
+                numpovs++;
+                appendPOVitem(ATON.Nav.homePOV, "home");
+            }
+        }
+*/
+        for (let id in ATON.Nav._locNodes){
+            numLNs++;
+            appendLNitem(id);
+        }
+
+        if (numLNs>0) elPOVlist.prepend( UI.createTextBlock("List of locomotion nodes") );
+
+        if (numLNs < 1){
+            ATON.UI.hideElement(elLNlist);
+        }
+        else {
+            ATON.UI.showElement(elLNlist);
+        }
+    };
+
+    let elAddLN = ATON.UI.createContainer({ classes: "hathor-panel-section" });
+    elAddLN.append(
+        UI.createTextBlock("Add a locomotion node in current camera position"),
+
+        ATON.UI.createInputText({
+            placeholder: "Name of locomotion node...",
+            icon: "add",
+            value: ATON.Utils.generateID("LN"),
+            classes: "w-100",
+            validator: (lnid)=>{
+                if (lnid.length < 1) return false;
+                if (!HATHOR.ID_VALIDATOR.test(lnid)) return false;
+                if (ATON.Nav._locNodes[lnid]) return false; // already exists
+
+                return true;
+            },
+            onsubmit: (lnid)=>{
+                HATHOR.ED.addLocomotionNode({
+                    id: lnid,
+                    pos: new THREE.Vector3(
+                        ATON.Nav._currPOV.pos.x,
+                        ATON.Nav._currPOV.pos.y,
+                        ATON.Nav._currPOV.pos.z
+                    )
+                });
+
+                refreshLNlist();
+            }
+        })
+    );
+
+
+    if (HATHOR.isEditorMode()){
+        elPOVs.append(elCurrPOV);
+        elLNs.append(elAddLN);
+    }
+    
+    elPOVs.append(elPOVlist);
     refreshPOVList();
+
+    elLNs.append(elLNlist);
+    refreshLNlist();
+    
 
     elBody.append(
         ATON.UI.createTreeGroup({
@@ -2560,12 +2678,15 @@ UI.sideNav = ()=>{
                     open: true,
                     content: elPOVs
                 },
+                {
+                    title: "Locomotion Nodes",
+                    open: false,
+                    content: elLNs
+                }
 /*
+
                 {
                     title: "Paths"
-                },
-                {
-                    title: "Locomotion Nodes"
                 }
 */
             ]
@@ -2747,6 +2868,44 @@ UI.sideViewpoint = (povid)=>{
             icon: "left",
             onpress: UI.sideNav
         }),
+    });
+};
+
+// Locomotion Nodes
+UI.modalDeleteLN = (lnid)=>{
+    if (!lnid) return;
+    let LN = ATON.Nav.getLocomotionNode(lnid);
+    if (!LN) return;
+
+    let elBody = ATON.UI.createContainer();
+    elBody.append( ATON.UI.elem(`<p>Are you sure you want to delete locomotion node '${lnid}'?</p>`) );
+
+    elBody.append(
+        UI.createBlockGroup({
+            items:[
+                ATON.UI.createButton({
+                    text: "NO",
+                    classes: "btn-default",
+                    onpress: ATON.UI.hideModal
+                }),
+                ATON.UI.createButton({
+                    text: "YES",
+                    icon: "delete",
+                    classes: "btn-accent",
+                    onpress: ()=>{
+                        HATHOR.ED.removeLocomotionNode({id: lnid});
+
+                        ATON.UI.hideModal();
+                        UI.sideNav();
+                    }
+                })
+            ]
+        })
+    );
+
+    ATON.UI.showModal({
+        header: "Delete Locomotion Node",
+        body: elBody
     });
 };
 

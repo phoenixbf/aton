@@ -363,7 +363,7 @@ ED.removeNodeMaterial = (o)=>{
 };
 
 ED.addModel = (o)=>{
-    if (!o) return;
+    if (!o) return false;
 
     let url = o.url;
     let nid = o.nid;
@@ -402,6 +402,39 @@ ED.addModel = (o)=>{
     for (let url in N._reqURLs) E[gr].nodes[nid].urls.push(url);
 
     ATON.SceneHub.patch( E, ATON.SceneHub.MODE_ADD );
+
+    return true;
+};
+
+ED.removeModels = (o)=>{
+    if (!o) return false;
+
+    let nid = o.nid;
+    let type = o.type? o.type : ATON.NTYPES.SCENE;
+
+    let N = undefined;
+    if (type === ATON.NTYPES.SCENE) N = ATON.getSceneNode(nid);
+    else N = ATON.getSemanticNode(nid);
+
+    N.removeChildren(true);
+
+    //====== Collab
+    if (o.remote) return true;
+
+    //====== Persistent
+    if (!ED._bPersistent) return true;
+
+    let E = {};
+
+    let gr = "scenegraph";
+    if (type === ATON.NTYPES.SEM) gr = "semanticgraph";
+
+    E[gr] = {};
+    E[gr].nodes = {};
+    E[gr].nodes[nid] = {};
+    E[gr].nodes[nid].urls = [];
+
+    ATON.SceneHub.patch( E, ATON.SceneHub.MODE_DEL );
 
     return true;
 };
@@ -679,6 +712,56 @@ ED.setDefaultNavMode = (o)=>{
     E.navmode = o.navmode;
 
     ATON.SceneHub.patch( E, ATON.SceneHub.MODE_ADD);
+
+    return true;
+};
+
+ED.addLocomotionNode = (o)=>{
+    let lnid = o.id;
+    if (!lnid) return false;
+
+    let LN = ATON.Nav.addLocomotionNode(lnid, o.pos);
+    if (!LN) return false;
+
+    let pos = LN.getLocation();
+
+    //====== Collab
+    if (o.remote) return true;
+
+    //====== Persistent
+    if (!ED._bPersistent) return true;
+
+    let E = {};
+    E.locomotionGraph = {};
+    E.locomotionGraph[lnid] = {};
+    E.locomotionGraph[lnid].pos = [
+        ATON.Utils.roundFloat(pos.x, 3),
+        ATON.Utils.roundFloat(pos.y, 3),
+        ATON.Utils.roundFloat(pos.z, 3),
+    ];
+
+    ATON.SceneHub.patch( E, ATON.SceneHub.MODE_ADD);
+
+    return true;
+};
+
+ED.removeLocomotionNode = (o)=>{
+    let lnid = o.id;
+    if (!lnid) return false;
+
+    ATON.Nav.removeLocomotionNode(lnid);
+
+    //====== Collab
+    if (o.remote) return true;
+
+    //====== Persistent
+    if (!ED._bPersistent) return true;
+
+    let E = {};
+    E.locomotionGraph = {};
+    E.locomotionGraph[lnid] = {};
+
+    ATON.SceneHub.patch( E, ATON.SceneHub.MODE_DEL );
 
     return true;
 };

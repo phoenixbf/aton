@@ -623,6 +623,8 @@ Toggle immersive VR/AR mode
 XR.toggle = (sessiontype)=>{
     //if (XR._bReqPresenting) return; // Request in progress
 
+    if (!ATON.GS.XR) return;
+
     XR.setSessionType(sessiontype);
 
     //if (!ATON.device.xrSupported[XR._sessionType]) return;
@@ -861,6 +863,12 @@ XR._deltaMotionController = (C)=>{
 */
 
 XR.update = ()=>{
+
+    if (XR._bPresenting){
+        XR._cam = ATON._renderer.xr.getCamera();
+        //if (XR._cam) XR._cam.updateWorldMatrix(true, false); // issues
+    }
+
 /*
     if (XR._bPresenting){
         let cam = ATON.Nav._camera;

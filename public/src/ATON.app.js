@@ -22,6 +22,8 @@ App._bRunning = false;
 App._pDeps    = [];
 App._fLoading = 0;
 
+App._is3D = true;
+
 
 // Send JSON patch
 // TODO: https://tools.ietf.org/html/rfc6902
@@ -141,6 +143,17 @@ ATON.App.loadJSONConfig("myconf.json", (conf)=>{ ... })
 */
 App.loadJSONConfig = (configurl, onLoad)=>{
     ATON.Utils.getJSON(configurl, onLoad);
+
+    return App;
+};
+
+/**
+Set the App as 2D (do not realize internal renderer and other 3D related components)
+@example
+ATON.App.set2D()
+*/
+App.set2D = ()=>{
+    App._is3D = false;
 
     return App;
 };
@@ -397,9 +410,16 @@ App.run = ()=>{
 
     // We wait for all flares deployment
     //ATON.on("AllFlaresReady",()=>{
-        if (App.setup) App.setup();
+        if (App.setup){
+            if (App._is3D) ATON.realize();
+            else ATON.realize2D();
+
+            App.setup();
+        }
         else {
-            ATON.realize();
+            if (App._is3D) ATON.realize();
+            else ATON.realize2D();
+
             console.log("App [Warn]: your App should define a setup() routine");
         }
     

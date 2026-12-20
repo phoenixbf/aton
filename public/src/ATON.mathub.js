@@ -464,6 +464,9 @@ MatHub.addDefaults = ()=>{
     MatHub.materials.basicWhite = new THREE.MeshPhysicalMaterial({
         color: MatHub.colors.white,
     });
+    MatHub.materials.basicBlack = new THREE.MeshPhysicalMaterial({
+        color: MatHub.colors.black,
+    });
     MatHub.materials.basicGray = new THREE.MeshPhysicalMaterial({
         color: MatHub.colors.gray,
     });
@@ -485,6 +488,7 @@ MatHub.addDefaults = ()=>{
     MatHub.registerInLibrary( "transBlack", { title: "Trans-Black" } );
     
     MatHub.registerInLibrary( "basicWhite", { title: "Basic White" } );
+    MatHub.registerInLibrary( "basicBlack", { title: "Basic Black" } );
     MatHub.registerInLibrary( "basicGray", { title: "Basic Gray" } );
     MatHub.registerInLibrary( "basicRed", { title: "Basic Red" } );
     MatHub.registerInLibrary( "basicGreen", { title: "Basic Green" } );

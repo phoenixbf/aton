@@ -251,6 +251,8 @@ UI.showModal = (options)=>{
 
     UI.modal.show();
     UI._bModal = true;
+
+    //if (ATON.device.xrSupported['immersive-vr'] || ATON.device.xrSupported['immersive-ar']) ATON.renderPause();
 };
 
 /**
@@ -262,6 +264,8 @@ UI.hideModal = ()=>{
 
     UI.modal.hide();
     UI._bModal = false;
+
+    //if (ATON.device.xrSupported['immersive-vr'] || ATON.device.xrSupported['immersive-ar']) ATON.renderResume();
 };
 
 UI.modalImage = (options)=>{
@@ -411,6 +415,7 @@ UI.addBasicEvents = ()=>{
         if (S === undefined) return;
 
         UI.showSemLabel(semid);
+        ATON.SUI.setInfoNodeText(semid);
 
         S.highlight();
 
@@ -2608,7 +2613,21 @@ UI.createInputText = (options)=>{
         }
     };
 
-    if (options.value) elInput.value = String(options.value);
+    // Default value
+    if (options.value){
+        elInput.value = String(options.value);
+
+        if (options.validator){
+            if (options.validator(elInput.value)){
+                bValid = true;
+                elSub.removeAttribute("disabled");
+            }
+            else {
+                bValid = false;
+                elSub.setAttribute("disabled",true);
+            }
+        }
+    }
 
     if (options.placeholder) elInput.setAttribute("placeholder", options.placeholder);
 

@@ -65,6 +65,7 @@ realizeSUI(mat){
     this._sui.scale.set(ATON.Nav.STD_LOCNODE_SIZE, ATON.Nav.STD_LOCNODE_SIZE, ATON.Nav.STD_LOCNODE_SIZE);
 
     ATON.SUI.gLocNodes.add( this._sui );
+    ATON.SUI.visitor(this._sui, true);
     
 /*
     if (this._sui !== undefined) return this; // already realized

@@ -1,8 +1,6 @@
 {
     "openapi": "3.0.0",
 
-    "supportedSubmitMethods": [],
-
     "info": {
         "version": "2.0.0",
         "title": "ATON REST API v2",
@@ -22,7 +20,7 @@
             "get":{
                 "tags":["Scenes"],
                 "summary": "List public scenes",
-                "description": "....",
+                "description": "List all the scenes on this ATON instance with visibility set to 'public' by creators",
 
                 "responses":{
                     "200":{
@@ -82,7 +80,7 @@
             "get":{
                 "tags":["Scenes"],
                 "summary": "List user scenes",
-                "description": "....",
+                "description": "List scenes for specific user. User must be authenticated, only own scenes can be listed.",
                 "parameters": [
                     {
                         "name": "user",
@@ -119,7 +117,7 @@
             "get":{
                 "tags":["Scenes"],
                 "summary": "Get JSON scene descriptor",
-                "description": "....",
+                "description": "Get the JSON scene descriptor",
                 "parameters": [
                     {
                         "name": "user",
@@ -153,7 +151,7 @@
             "delete":{
                 "tags":["Scenes"],
                 "summary": "Delete a scene",
-                "description": "....",
+                "description": "Delete a scene from this instance. User must be authenticated and own scenes can be removed.",
                 "parameters": [
                     {
                         "name": "user",

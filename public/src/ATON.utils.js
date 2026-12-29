@@ -448,15 +448,25 @@ Utils.graphPostVisitor = (N)=>{
 };
 
 Utils.rotationBetweenDirections = ( dir1, dir2 )=>{
+	// Assumes unit vectors. Uses the cross product for the axis and atan2(|cross|, dot)
+	// for the angle, which stays accurate near opposite directions.
 	const rotation = new THREE.Quaternion();
-	const a = new THREE.Vector3().crossVectors( dir1, dir2 );
-	rotation.x = a.x;
-	rotation.y = a.y;
-	rotation.z = a.z;
-	rotation.w = 1 + dir1.clone().dot( dir2 );
-	rotation.normalize();
+	const axis = new THREE.Vector3().crossVectors( dir1, dir2 );
+	const s = axis.length(); // sin of the angle
+	const c = dir1.dot( dir2 ); // cos of the angle
 
-	return rotation;
+	// Exact or near exact opposite: the cross product is zero or dominated by rounding
+	// noise, so pick any axis perpendicular to dir1 and turn 180 degrees around it.
+	if ( c < 0 && s <= 1e-8 ){
+		if ( Math.abs( dir1.x ) > Math.abs( dir1.z ) ) axis.set( -dir1.y, dir1.x, 0 );
+		else axis.set( 0, -dir1.z, dir1.y );
+		return rotation.setFromAxisAngle( axis.normalize(), Math.PI );
+	}
+
+	// Same direction (or a zero length input): no rotation
+	if ( s === 0 ) return rotation;
+
+	return rotation.setFromAxisAngle( axis.divideScalar( s ), Math.atan2( s, c ) );
 };
 
 Utils.clampValue = (num, min, max)=>{

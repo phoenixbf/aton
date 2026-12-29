@@ -798,27 +798,63 @@ Get human-readable length (distances, measures, etc...)
 @param {number} d - the distance
 @returns {string}
 */
+// 3 significant digits in plain decimal notation (never exponent form), keeping the
+// toPrecision(3) style, e.g. 0.00100, 1.00, 10.0, 100, 1000, 123000
+Utils.formatThreeSignificantDigits = (x)=>{
+    const str = x.toPrecision(3);
+    const epos = str.indexOf("e");
+    if (epos < 0) return str;
+
+    const mantissa = str.slice(0, epos);
+    const exponent = parseInt(str.slice(epos + 1), 10);
+    const sign = mantissa.startsWith("-") ? "-" : "";
+    const digits = mantissa.replace("-", "").replace(".", "");
+
+    if (exponent < 0) return sign + "0." + "0".repeat(-exponent - 1) + digits;
+
+    // Large values: toFixed keeps plain notation up to 1e21, beyond that expand the exponent
+    const rounded = Number(x.toPrecision(3));
+    if (Math.abs(rounded) < 1e21) return rounded.toFixed(0);
+    return sign + digits + "0".repeat(exponent - (digits.length - 1));
+};
+
 Utils.getHumanReadableDistance = (d)=>{
     let mstr = " m";
 
+    // Non finite values keep the original unit choice
+    if (Number.isNaN(d)) return d.toPrecision(3) + mstr;
+    if (d === Infinity) return d.toPrecision(3) + " km";
+    if (d === -Infinity) return d.toPrecision(3) + " mm";
+
+    // Pick the unit, then promote to the next unit when rounding to 3 significant
+    // digits would reach the next unit's threshold (10 mm, 100 cm, 1000 m).
+    let v;
     if (d < 0.01){
-        d *= 1000.0; mstr= " mm";
-        mstr = d.toPrecision(3) + mstr;
-        return mstr;
+        v = d * 1000.0;
+        if (Number(v.toPrecision(3)) >= 10.0){
+            v = d * 100.0; mstr = " cm";
+        }
+        else mstr = " mm";
     }
-    if (d < 1.0){
-        d *= 100.0; mstr= " cm";
-        mstr = d.toPrecision(3) + mstr;
-        return mstr;
+    else if (d < 1.0){
+        v = d * 100.0;
+        if (Number(v.toPrecision(3)) >= 100.0){
+            v = d; mstr = " m";
+        }
+        else mstr = " cm";
     }
-    if (d > 1000.0){
-        d * 0.001; mstr=" km";
-        mstr = d.toPrecision(3) + mstr;
-        return mstr;
+    else if (d >= 1000.0){
+        v = d * 0.001; mstr = " km";
+    }
+    else {
+        v = d;
+        if (Number(v.toPrecision(3)) >= 1000.0){
+            v = d * 0.001; mstr = " km";
+        }
     }
 
-    mstr = d.toPrecision(3) + mstr;
-    return mstr;
+    // km has no larger unit, so values from 1000 km up stay in km, in plain notation
+    return Utils.formatThreeSignificantDigits(v) + mstr;
 };
 
 // Extract clean text from HTML
